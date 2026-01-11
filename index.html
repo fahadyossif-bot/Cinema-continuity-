@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Continuity Native Engine - Expanded</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: #000; font-family: -apple-system, sans-serif; color: white;
+            overflow: hidden;
+        }
+        
+        .main-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #capture-screen { display: flex; flex-direction: column; align-items: center; }
+        
+        .big-capture-btn {
+            width: 150px; height: 150px; border-radius: 40px;
+            background: linear-gradient(135deg, #007aff, #0051af);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            box-shadow: 0 15px 35px rgba(0,122,255,0.3);
+            border: none; cursor: pointer;
+        }
+        .big-capture-btn:active { transform: scale(0.95); }
+
+        #data-modal {
+            position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.9);
+            display: none; align-items: center; justify-content: center; padding: 20px;
+            backdrop-filter: blur(15px);
+        }
+        .modal-box {
+            background: #1c1c1e; width: 100%; max-width: 360px;
+            border-radius: 30px; padding: 25px; border: 1px solid #333;
+        }
+        .input-card {
+            background: #ffffff; border-radius: 15px; padding: 10px; margin-bottom: 15px;
+            text-align: right;
+        }
+        .input-card label { display: block; color: #666; font-size: 11px; font-weight: bold; margin-bottom: 2px; }
+        .input-card input, .input-card textarea {
+            width: 100%; border: none; outline: none; background: transparent;
+            color: #000; font-size: 18px; font-weight: bold; font-family: sans-serif;
+        }
+
+        #result-screen {
+            position: fixed; inset: 0; z-index: 2000; background: #000;
+            display: none; flex-direction: column; padding: 20px; overflow-y: auto;
+        }
+        #final-preview {
+            width: 100%; border-radius: 15px; border: 1px solid #333;
+            margin-bottom: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .action-btn {
+            width: 100%; padding: 18px; border-radius: 18px; font-weight: bold;
+            font-size: 16px; transition: all 0.2s; border: none;
+        }
+        .btn-blue { background: #007aff; color: white; }
+        .btn-red { background: #ff3b30; color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- الشاشة الرئيسية -->
+    <div id="capture-screen" class="main-container">
+        <div class="mb-10">
+            <i class="fas fa-clapperboard text-6xl text-blue-500 mb-4"></i>
+            <h1 class="text-2xl font-bold">نظام الراكور السينمائي</h1>
+            <p class="text-zinc-500 mt-2">اضغط للالتقاط باستخدام كاميرا الهاتف</p>
+        </div>
+
+        <button onclick="document.getElementById('native-camera').click()" class="big-capture-btn">
+            <i class="fas fa-camera text-5xl mb-2"></i>
+            <span class="font-bold">فتح الكاميرا</span>
+        </button>
+
+        <input type="file" id="native-camera" accept="image/*" capture="environment" class="hidden" onchange="handleImage(event)">
+    </div>
+
+    <!-- نافذة إدخال البيانات -->
+    <div id="data-modal">
+        <div class="modal-box">
+            <h2 class="text-center font-bold text-xl mb-6">تفاصيل الراكور</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="input-card">
+                    <label>المشهد SC</label>
+                    <input type="number" id="sc-field" placeholder="0" inputmode="numeric">
+                </div>
+                <div class="input-card">
+                    <label>اللقطة SH</label>
+                    <input type="number" id="sh-field" placeholder="0" inputmode="numeric">
+                </div>
+            </div>
+            <div class="input-card">
+                <label>ملاحظات الراكور (مساحة شرح واسعة)</label>
+                <textarea id="desc-field" rows="4" placeholder="اكتب الشرح المفصل هنا..."></textarea>
+            </div>
+            <div class="flex flex-col gap-3 mt-4">
+                <button onclick="processImage()" class="action-btn btn-blue text-lg">دمج البيانات على الصورة</button>
+                <button onclick="cancelProcess()" class="text-zinc-500 font-bold py-2">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- شاشة النتيجة -->
+    <div id="result-screen">
+        <div class="flex flex-col items-center pt-10 pb-10 flex-1">
+            <h2 class="text-lg font-bold mb-4">تم الدمج بنجاح</h2>
+            <img id="final-preview" src="">
+        </div>
+        <div class="flex flex-col gap-4 mb-10">
+            <button onclick="saveAndShare()" class="action-btn btn-blue flex items-center justify-center gap-3">
+                <i class="fas fa-share-nodes"></i> حفظ ومشاركة
+            </button>
+            <button onclick="resetApp()" class="action-btn btn-red flex items-center justify-center gap-3">
+                <i class="fas fa-redo"></i> التقاط راكور جديد
+            </button>
+        </div>
+    </div>
+
+    <canvas id="canvas" class="hidden"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        let uploadedImage = new Image();
+
+        function handleImage(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedImage.onload = () => {
+                    document.getElementById('sc-field').value = localStorage.getItem('last_sc_native') || "";
+                    document.getElementById('data-modal').style.display = 'flex';
+                };
+                uploadedImage.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function cancelProcess() {
+            document.getElementById('data-modal').style.display = 'none';
+            document.getElementById('native-camera').value = "";
+        }
+
+        // دالة تقسيم النص للوصف الطويل
+        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            for (let n = 0; n < words.length; n++) {
+                let testLine = line + words[n] + ' ';
+                let metrics = ctx.measureText(testLine);
+                let testWidth = metrics.width;
+                if (testWidth > maxWidth && n > 0) {
+                    ctx.fillText(line, x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, x, y);
+        }
+
+        function processImage() {
+            const sc = document.getElementById('sc-field').value || "0";
+            const sh = document.getElementById('sh-field').value || "0";
+            const desc = document.getElementById('desc-field').value || "";
+            const now = new Date();
+
+            canvas.width = uploadedImage.width;
+            canvas.height = uploadedImage.height;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+
+            ctx.drawImage(uploadedImage, 0, 0);
+
+            // زيادة الارتفاع ليتسع للشرح (30% من الارتفاع)
+            const barH = H * 0.30; 
+            const barTop = H - barH;
+
+            ctx.fillStyle = "rgba(0, 0, 0, 0.92)";
+            ctx.fillRect(0, barTop, W, barH);
+            
+            ctx.fillStyle = "#007aff";
+            ctx.fillRect(0, barTop, W, H * 0.005);
+
+            // أرقام المشهد (في الجزء العلوي من الشريط)
+            ctx.fillStyle = "white";
+            ctx.textAlign = "center";
+            ctx.font = `bold ${H * 0.055}px monospace`;
+            ctx.fillText(`SCENE: ${sc} | SHOT: ${sh}`, W/2, barTop + (barH * 0.28));
+
+            // الشرح المفصل (مع تفعيل تعدد الأسطر)
+            ctx.fillStyle = "#bbb";
+            ctx.font = `${H * 0.028}px sans-serif`;
+            const maxWidth = W * 0.85;
+            const lineHeight = H * 0.035;
+            wrapText(ctx, desc, W/2, barTop + (barH * 0.48), maxWidth, lineHeight);
+
+            // التاريخ والمعلومات التقنية في الأسفل
+            ctx.fillStyle = "#444";
+            ctx.font = `${H * 0.018}px monospace`;
+            ctx.textAlign = "left";
+            ctx.fillText(`${now.toLocaleTimeString('en-GB')} ${now.toLocaleDateString('en-GB')}`, 50, H - 40);
+            
+            ctx.textAlign = "right";
+            ctx.fillText("CONTINUITY PRO - EXPANDED SLATE", W - 50, H - 40);
+
+            localStorage.setItem('last_sc_native', sc);
+            document.getElementById('final-preview').src = canvas.toDataURL('image/jpeg', 0.92);
+            document.getElementById('data-modal').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'flex';
+        }
+
+        async function saveAndShare() {
+            const blob = await (await fetch(document.getElementById('final-preview').src)).blob();
+            const file = new File([blob], `continuity_sc${localStorage.getItem('last_sc_native')}.jpg`, { type: 'image/jpeg' });
+            if (navigator.share) {
+                navigator.share({ files: [file] });
+            }
+        }
+
+        function resetApp() {
+            document.getElementById('result-screen').style.display = 'none';
+            document.getElementById('native-camera').value = "";
+        }
+    </script>
+</body>
+</html>
+
